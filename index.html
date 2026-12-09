@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F97316">
+  <title>Pornsawan Café POS - ระบบขายหน้าร้าน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=20261209">
+</head>
+<body>
+  <noscript>
+    <div style="padding:16px;text-align:center;background:#FFF1E6;color:#292524;">
+      ระบบนี้ต้องเปิดใช้งาน JavaScript กรุณาอนุญาต JavaScript ในเบราว์เซอร์
+    </div>
+  </noscript>
+
+  <!-- ================= 1. หน้าเข้าสู่ระบบ (LOGIN SCREEN) ================= -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-logo">
+        <img src="imges/logo1.png" alt="Pornsawan Café Logo">
+      </div>
+      <h1>Pornsawan Café POS</h1>
+      <p class="subtitle">ระบบรับออเดอร์และคิดเงินหน้าร้าน</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">ชื่อผู้ใช้งาน (Username)</label>
+          <input type="text" id="username" placeholder="ลงชื่อเข้าใช้" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="password">รหัสผ่าน (Password)</label>
+          <input type="password" id="password" placeholder="รหัสผ่าน" required>
+        </div>
+        <p id="login-error" class="error-msg hidden">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</p>
+        <button type="submit" class="btn btn-primary btn-block">เข้าสู่ระบบ</button>
+      </form>
+    </div>
+
+  </section>
+
+  <!-- ================= 2. ระบบหลัก (MAIN APP) ================= -->
+  <div id="main-app" class="app-container hidden">
+    
+    <!-- แถบเมนูด้านบน (TOP NAVBAR) -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon"><img src="imges/logo1.png" alt="Pornsawan Café"></span>
+        <div>
+          <h2>Pornsawan Café POS</h2>
+          <small id="current-date-time">กำลังโหลดเวลา...</small>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="nav-tabs">
+        <button class="nav-btn active" data-view="pos-view">หน้าร้าน (POS)</button>
+        <button class="nav-btn admin-only hidden" data-view="admin-view">จัดการระบบ (Admin)</button>
+      </nav>
+
+      <div class="user-profile">
+        <span class="role-badge" id="user-role-badge">Staff</span>
+        <button id="logout-btn" class="btn btn-outline-sm">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <!-- ================= 2.1 หน้าจอพนักงาน (POS VIEW) ================= -->
+    <main id="pos-view" class="pos-layout">
+      
+      <!-- ฝั่งซ้าย: หมวดหมู่และรายการเมนู -->
+      <section class="menu-section">
+        <div class="menu-header">
+          <div class="category-tabs" id="category-tabs">
+            <button class="cat-btn active" data-category="all">ทั้งหมด</button>
+            <button class="cat-btn" data-category="coffee">กาแฟ (Coffee)</button>
+            <button class="cat-btn" data-category="tea">ชา & มัทฉะ (Tea)</button>
+            <button class="cat-btn" data-category="milk">นม & โกโก้ (Milk)</button>
+            <button class="cat-btn" data-category="soda">อิตาเลียนโซดา (Soda)</button>
+          </div>
+          <div class="search-box">
+            <input type="text" id="search-menu" placeholder=" ค้นหาชื่อเมนู">
+          </div>
+        </div>
+
+        <!-- ตารางแสดงสินค้า -->
+        <div class="menu-grid" id="menu-grid">
+          <!-- รายการเมนูจะถูกสร้างอัตโนมัติด้วย JS -->
+        </div>
+      </section>
+
+      <!-- ฝั่งขวา: ตะกร้าสินค้า & คิดเงินอัตโนมัติ -->
+      <aside class="cart-section">
+        <div class="cart-header">
+          <h3>รายการสั่งซื้อปัจจุบัน</h3>
+          <button id="clear-cart-btn" class="btn-text-danger">ล้างตะกร้า</button>
+        </div>
+
+        <!-- รายการสินค้าในตะกร้า -->
+        <div class="cart-items" id="cart-items">                            
+          <div class="empty-cart-state">
+            <span><img src="imges/coffee.png" alt="กาแฟ"></span>
+            <p>ยังไม่มีรายการสินค้า<br>กดเลือกเมนูด้านซ้ายเพื่อเริ่มออเดอร์</p>
+          </div>
+        </div>
+
+        <!-- ส่วนคำนวณราคาสุทธิและชำระเงินอัตโนมัติ -->
+        <div class="checkout-panel">
+          <div class="summary-rows">
+            <div class="summary-row">
+              <span>จำนวนสินค้า</span>
+              <span id="total-items">0 รายการ</span>
+            </div>
+            <div class="summary-row">
+              <span>ยอดรวมย่อย</span>
+              <span id="subtotal-price">฿0.00</span>
+            </div>
+            <div class="summary-row total-highlight">
+              <span>ยอดสุทธิที่ต้องชำระ</span>
+              <span id="net-total-price">฿0.00</span>
+            </div>
+          </div>
+
+          <!-- เลือกช่องทางชำระเงิน -->
+          <div class="payment-method-tabs">
+            <button class="pay-tab active" data-method="cash">เงินสด</button>
+            <button class="pay-tab" data-method="qr">QR พร้อมเพย์</button>
+          </div>
+
+          <!-- กรณีเงินสด: คำนวณเงินทอนอัตโนมัติ -->
+          <div id="cash-payment-box" class="payment-box">
+            <div class="cash-input-group">
+              <label for="cash-received">รับเงินสดมา (บาท)</label>
+              <input type="number" id="cash-received" placeholder="0" min="0">
+            </div>
+            <div class="quick-cash-btns">
+              <button type="button" class="quick-cash" data-amount="exact">พอดี</button>
+              <button type="button" class="quick-cash" data-amount="100">100</button>
+              <button type="button" class="quick-cash" data-amount="500">500</button>
+              <button type="button" class="quick-cash" data-amount="1000">1,000</button>
+            </div>
+            <div class="change-display">
+              <span>เงินทอน</span>
+              <strong id="change-amount">฿0.00</strong>
+            </div>
+          </div>
+
+          <!-- กรณี QR Code พร้อมเพย์จำลอง -->
+          <div id="qr-payment-box" class="payment-box hidden">
+            <div class="qr-card">
+              <div class="qr-header">PromptPay พร้อมเพย์</div>
+              <div id="qr-code-container" class="qr-box">
+                <!-- สร้างภาพ QR จำลองด้วย JS -->
+              </div>
+              <p class="qr-amount-text">ยอดโอน: <strong id="qr-net-amount">฿0.00</strong></p>
+              <small>สแกนเพื่อชำระเงิน</small>
+            </div>
+          </div>
+
+          <button id="confirm-payment-btn" class="btn btn-primary btn-block btn-lg" disabled>
+            ยืนยันรับชำระเงิน & ออกใบเสร็จ
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ================= 2.2 หน้าจอแอดมิน (ADMIN VIEW) ================= -->
+    <main id="admin-view" class="admin-layout hidden">
+      <div class="admin-stats">
+        <div class="stat-card">
+          <span>ยอดขายรวมทั้งหมด</span>
+          <h2 id="admin-total-sales">฿0.00</h2>
+          <button id="reset-sales-btn" class="btn-text-danger" style="margin-top:8px;">รีเซ็ตยอดขาย</button>
+        </div>
+        <div class="stat-card">
+          <span>จำนวนออเดอร์ที่สำเร็จ</span>
+          <h2 id="admin-total-orders">0 ออเดอร์</h2>
+          <button id="reset-orders-btn" class="btn-text-danger" style="margin-top:8px;">รีเซ็ตจำนวนออเดอร์</button>
+        </div>
+        <div class="stat-card">
+          <span>จำนวนเมนูในร้าน</span>
+          <h2 id="admin-total-menus">0 เมนู</h2>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- ฟอร์มเพิ่มเมนูใหม่ -->
+        <section class="admin-card">
+          <h3>+ เพิ่มเมนูเครื่องดื่มใหม่</h3>
+          <form id="add-menu-form">
+            <div class="form-group">
+              <label>ชื่อเมนู</label>
+              <input type="text" id="new-menu-name" placeholder="เช่น เอสเปรสโซ่เย็น" required>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>หมวดหมู่</label>
+                <select id="new-menu-category">
+                  <option value="coffee">กาแฟ (Coffee)</option>
+                  <option value="tea">ชา & มัทฉะ (Tea)</option>
+                  <option value="milk">นม & โกโก้ (Milk)</option>
+                  <option value="soda">อิตาเลียนโซดา (Soda)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>ราคาเริ่มต้น (บาท)</label>
+                <input type="number" id="new-menu-price" placeholder="55" min="1" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>รูปเมนู (แนะนำ PNG/JPG)</label>
+              <input type="file" id="new-menu-image" accept="image/png,image/jpeg,image/webp">
+            </div>
+            <div class="form-group">
+              <label>ไอคอนสำรอง (Emoji)</label>
+              <input type="text" id="new-menu-icon" placeholder="เช่น ☕, 🍵, 🧋, 🍹" value="☕" maxlength="4">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">บันทึกเมนูใหม่</button>
+          </form>
+        </section>
+
+        <!-- ตารางจัดการเมนู -->
+        <section class="admin-card">
+          <div class="card-header-flex">
+            <h3>รายการเมนูทั้งหมด</h3>
+            <button id="reset-default-btn" class="btn-text-danger">รีเซ็ตข้อมูลเริ่มต้น</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>เมนู</th>
+                  <th>หมวดหมู่</th>
+                  <th>ราคาเริ่มต้น</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-menu-tbody">
+                <!-- แสดงรายการเมนูจาก JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= 3. MODAL เลือกรายละเอียดเครื่องดื่ม ================= -->
+  <div id="modifier-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-drink-name">ชื่อเครื่องดื่ม</h3>
+        <button id="close-modal-btn" class="close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- ประเภทเครื่องดื่ม -->
+        <div class="option-group">
+          <label>ประเภทเครื่องดื่ม</label>
+          <div class="option-pills" id="type-options">
+            <button type="button" class="pill-btn" data-type="ร้อน" data-add="0">ร้อน (+0)</button>
+            <button type="button" class="pill-btn active" data-type="เย็น" data-add="5">เย็น (+5)</button>
+            <button type="button" class="pill-btn" data-type="ปั่น" data-add="10">ปั่น (+10)</button>
+          </div>
+        </div>
+
+        <!-- ระดับความหวาน -->
+        <div class="option-group">
+          <label>ระดับความหวาน</label>
+          <div class="option-pills" id="sweet-options">
+            <button type="button" class="pill-btn" data-sweet="0%">0% ไม่หวาน</button>
+            <button type="button" class="pill-btn" data-sweet="25%">25% หวานน้อยมาก</button>
+            <button type="button" class="pill-btn" data-sweet="50%">50% หวานน้อย</button>
+            <button type="button" class="pill-btn active" data-sweet="100%">100% ปกติ</button>
+            <button type="button" class="pill-btn" data-sweet="125%">125% หวานมาก</button>
+          </div>
+        </div>
+
+        <!-- ท็อปปิ้ง (+15 บาท) -->
+        <div class="option-group">
+          <label>เพิ่มท็อปปิ้ง (+15 บาท / รายการ)</label>
+          <div class="topping-list" id="topping-options">
+            <label class="topping-item">
+              <input type="checkbox" value="ไข่มุก" data-price="15">
+              <span> ไข่มุก (+฿15)</span>
+            </label>
+            <label class="topping-item">
+              <input type="checkbox" value="เจลลี่" data-price="15">
+              <span> เจลลี่ (+฿15)</span>
+            </label>
+            <label class="topping-item">
+              <input type="checkbox" value="เพิ่มช็อตกาแฟ" data-price="15">
+              <span>เพิ่มช็อตกาแฟ (+฿15)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- จำนวนแก้ว -->
+        <div class="qty-control-row">
+          <label>จำนวนแก้ว</label>
+          <div class="qty-box">
+            <button type="button" id="modal-qty-minus">-</button>
+            <span id="modal-qty-value">1</span>
+            <button type="button" id="modal-qty-plus">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="add-to-cart-confirm" class="btn btn-primary btn-block btn-lg">
+          เพิ่มลงตะกร้า • <span id="modal-total-price">฿0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 4. MODAL ใบเสร็จรับเงิน ================= -->
+  <div id="receipt-modal" class="modal-overlay hidden">
+    <div class="modal-card receipt-card">
+      <div class="receipt-paper" id="receipt-content">
+        <!-- รายละเอียดใบเสร็จสร้างด้วย JS -->
+      </div>
+      <div class="modal-footer">
+        <button id="close-receipt-btn" class="btn btn-primary btn-block">ปิดใบเสร็จ & รับออเดอร์ถัดไป</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=20261209"></script>
+</body>
+</html>
